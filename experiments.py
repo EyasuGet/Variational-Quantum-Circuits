@@ -192,8 +192,8 @@ def main():
     print(f"  3q A3 Z@X@Z test MSE on xz   = {fair_angles['A3_zxz_3q_xz_test_mse']:.2e}")
     metrics["exp1b_fair_angles"] = fair_angles
 
-    # --- Experiment 2: Slide 32-33 symmetry trap ---
-    print("\n=== Experiment 2: Two training paths & symmetry trap (Slides 32-33) ===")
+    # --- Experiment 2: Symmetry trap ---
+    print("\n=== Experiment 2: Two training paths & symmetry trap ===")
     tr_s_t, tr_s_p, tr_s_x, _, tr_s_z = tr_sym
     tr_u_t, tr_u_p, tr_u_x, tr_u_y, tr_u_z = tr_unsym
     te_t, te_p, te_x, te_y, te_z = te

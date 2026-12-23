@@ -78,7 +78,7 @@ def run_all_checks():
         f"north={frac_north:.4f}, cap={frac_cap:.4f} vs {expected_cap:.4f}",
     )
 
-    # 2. Bloch encoding & Slide 19 Pauli expectations
+    # 2. Bloch encoding & Pauli expectations
     t_s, p_s, x_s, y_s, z_s = sample_sphere(25, rng)
     bloch_err = 0.0
     rho_err = 0.0
@@ -95,28 +95,28 @@ def run_all_checks():
     _check("Bloch Pauli expectations = (x, y, z)", bloch_err < TOL, f"err={bloch_err:.2e}")
     _check("Density matrix rho = (I + r.sigma)/2", rho_err < TOL, f"err={rho_err:.2e}")
 
-    # 3. Slide 13 invisible gate table & Slide 14-16 frequency doubling / CNOT parity
+    # 3. Single-qubit gate visibility, frequency doubling & CNOT parity
     u = 0.73
-    err_s13 = 0.0
+    err_gate = 0.0
     for w in [-1.1, 0.0, 0.4, 1.5]:
-        err_s13 = max(
-            err_s13,
+        err_gate = max(
+            err_gate,
             abs(expectation(rz(w) @ ry(u) @ KET_0, PAULI_Z) - np.cos(u)),
             abs(expectation(ry(w) @ ry(u) @ KET_0, PAULI_Z) - np.cos(u + w)),
             abs(expectation(rz(w) @ ry(u) @ KET_0, PAULI_X) - np.sin(u) * np.cos(w)),
         )
-    _check("Slide 13 invisible-gate table", err_s13 < TOL, f"err={err_s13:.2e}")
+    _check("Single-qubit gate visibility (RZ before Z, RY+RY, RZ before X)", err_gate < TOL, f"err={err_gate:.2e}")
 
     q_u = ry(u) @ KET_0
     f_1 = lambda a: expectation(rz(0.3) @ ry(0.8) @ ry(a) @ KET_0, PAULI_X)
     _check(
-        "Slide 14 single-rotation identity f(u)+f(u+pi)=const",
+        "Single-rotation identity f(u)+f(u+pi)=const",
         abs((f_1(0.2) + f_1(0.2 + np.pi)) - (f_1(1.3) + f_1(1.3 + np.pi))) < TOL,
     )
     two_u = kron_all([q_u, q_u])
     cnot_parity_op = CNOT.conj().T @ IZ @ CNOT
     _check(
-        "Slide 15-16 CNOT^(dag)(I x Z)CNOT == Z x Z",
+        "CNOT^(dag)(I x Z)CNOT == Z x Z",
         float(np.max(np.abs(cnot_parity_op - ZZ))) < TOL
         and abs(expectation(CNOT @ two_u, IZ) - np.cos(u) ** 2) < TOL,
     )
@@ -156,16 +156,16 @@ def run_all_checks():
         max_sv_err = max(max_sv_err, max(abs(a - b) for a, b in checks))
     _check("Statevector == analytic/fast for ALL models", max_sv_err < TOL, f"max err={max_sv_err:.2e}")
 
-    # 5. Slide 31 exact unit tests on Model C
+    # 5. Exact unit tests on Model C
     val_unit = sv_predict_c(np.pi / 4.0, 0.0, -np.pi / 2.0)
     val_eq = max(abs(sv_predict_c(np.pi / 2.0, 0.7, w)) for w in [-2.0, 0.0, 0.9, 1.57])
     _check(
-        "Slide 31 unit tests (theta=pi/4,phi=0,w=-pi/2 -> 0.5; equator -> 0)",
+        "Model C unit tests (theta=pi/4,phi=0,w=-pi/2 -> 0.5; equator -> 0)",
         abs(val_unit - 0.5) < TOL and val_eq < TOL,
         f"val={val_unit:.6f}, eq_max={val_eq:.2e}",
     )
 
-    # 6. Slide 20 Pole Test
+    # 6. Pole test
     b_pole_0 = sv_predict_b(0.0, 0.0, 0.4)
     b_pole_pi = sv_predict_b(0.0, np.pi, 0.4)
     c_pole_0 = sv_predict_c(0.0, 0.0, 0.4)
@@ -177,7 +177,7 @@ def run_all_checks():
     a3_zxz_0 = sv_predict_a3_zxz(0.0, 0.0)
     a3_zxz_pi = sv_predict_a3_zxz(0.0, np.pi)
     _check(
-        "Slide 20 pole test (Bloch invariant; 2q and 3q angle fail under Z readout)",
+        "Pole test (Bloch state invariant; raw params=0 angle Z readout jumps)",
         abs(b_pole_0 - b_pole_pi) < TOL
         and abs(c_pole_0 - c_pole_pi) < TOL
         and abs(a_pole_0 - 1.0) < TOL
@@ -189,7 +189,7 @@ def run_all_checks():
         f"A={a_pole_0:+.1f}/{a_pole_pi:+.1f}, A3(ZZZ)={a3_pole_0:+.1f}/{a3_pole_pi:+.1f}, A3(ZXZ)={a3_zxz_0:+.1f}/{a3_zxz_pi:+.1f}, C diff={abs(c_pole_0-c_pole_pi):.1e}",
     )
 
-    # 7. Slide 21 Kernel Fidelity k_n(gamma) = ((1 + cos gamma)/2)^n
+    # 7. Kernel fidelity k_n(gamma) = ((1 + cos gamma)/2)^n
     kern_err = 0.0
     for n_copies in (1, 2, 3):
         t1, p1 = 0.6, 0.2
@@ -201,9 +201,9 @@ def run_all_checks():
         s2 = kron_all([bloch_state(t2, p2)] * n_copies)
         fid = abs(np.vdot(s1, s2)) ** 2
         kern_err = max(kern_err, abs(fid - ((1.0 + cos_g) / 2.0) ** n_copies))
-    _check("Slide 21 fidelity kernel k_n(gamma)", kern_err < TOL, f"err={kern_err:.2e}")
+    _check("Fidelity kernel k_n(gamma)", kern_err < TOL, f"err={kern_err:.2e}")
 
-    # 8. Slide 26 Opposite-points contradiction & 1-copy affine bound
+    # 8. Antipodal identity & 1-copy affine bound
     opp_err = 0.0
     for w in [-1.2, 0.0, 0.8]:
         f_np = sv_predict_b(0.0, 0.0, w)
@@ -212,7 +212,7 @@ def run_all_checks():
         f_d2 = sv_predict_b(3.0 * np.pi / 4.0, np.pi, w)
         opp_err = max(opp_err, abs(0.5 * (f_np + f_sp) - 0.5 * (f_d1 + f_d2)))
     _check(
-        "Slide 26 opposite-points identity for 1-copy Bloch",
+        "Opposite-points identity for 1-copy Bloch",
         opp_err < TOL,
         f"antipodal avg diff={opp_err:.2e}",
     )
@@ -249,14 +249,14 @@ def run_all_checks():
         f"max diff={np.max(np.abs(gv_ps-gv_fd)):.2e}",
     )
 
-    # 10. Slide 8 worked example
-    g_s8 = param_shift_grad(lambda w: np.array([np.cos(w)]), np.pi / 2.0, np.array([1.0]))
-    _check("Slide 8 worked example (grad=+2, w_new=1.3708)", abs(g_s8 - 2.0) < TOL)
+    # 10. Scalar parameter-shift check on cos(w)
+    g_cos = param_shift_grad(lambda w: np.array([np.cos(w)]), np.pi / 2.0, np.array([1.0]))
+    _check("Scalar parameter-shift on cos(w) (grad=+2, w_new=1.3708)", abs(g_cos - 2.0) < TOL)
 
-    # 11. Slide 32-33 exact reproduction & gradient cancellation
-    rng_s32 = np.random.default_rng(7)
-    tr_t, tr_p, tr_x, tr_y, tr_z = sample_symmetric_sphere(64, rng_s32)
-    te_t, te_p, te_x, te_y, te_z = sample_sphere(1024, rng_s32)
+    # 11. Symmetric-set gradient cancellation & two training paths
+    rng_sym = np.random.default_rng(7)
+    tr_t, tr_p, tr_x, tr_y, tr_z = sample_symmetric_sphere(64, rng_sym)
+    te_t, te_p, te_x, te_y, te_z = sample_sphere(1024, rng_sym)
     tr_targ = tr_x * tr_z
     te_targ = te_x * te_z
     f_tr = lambda w: predict_batch_c(tr_t, tr_p, w)
@@ -264,20 +264,18 @@ def run_all_checks():
     h0 = train_scalar(f_tr, 0.0, tr_targ, lr=1.0, steps=20, eval_fn=f_te, eval_targets=te_targ)
     hpi = train_scalar(f_tr, np.pi / 2.0, tr_targ, lr=1.0, steps=20, eval_fn=f_te, eval_targets=te_targ)
     _check(
-        "Slide 33 zero gradient at w=+pi/2 on symmetric set",
+        "Zero gradient at w=+pi/2 on symmetric set",
         abs(hpi["grad"][0]) < TOL and abs(hpi["w"][-1] - np.pi / 2.0) < TOL,
         f"grad={hpi['grad'][0]:.2e}",
     )
     print(
-        f"  [INFO] Slide 32 run (rng=7): w0=0 -> w20={h0['w'][-1]:.6f}, test_mse={h0['test_mse'][-1]:.8e} "
-        f"(deck: -1.5704, 3.15298125e-08)"
+        f"  [INFO] Symmetric run (rng=7): w0=0 -> w20={h0['w'][-1]:.6f}, test_mse={h0['test_mse'][-1]:.8e}"
     )
     print(
-        f"  [INFO] Slide 32 run (rng=7): w0=+pi/2 -> w20={hpi['w'][-1]:.6f}, test_mse={hpi['test_mse'][-1]:.9f} "
-        f"(deck: +1.5708, 0.262617164)"
+        f"  [INFO] Symmetric run (rng=7): w0=+pi/2 -> w20={hpi['w'][-1]:.6f}, test_mse={hpi['test_mse'][-1]:.9f}"
     )
 
-    # 12. Slide 40 numerical Laplacian check
+    # 12. Numerical Laplacian check for harmonic homogeneity
     def num_laplacian(fn, pt, h=1e-4):
         total = 0.0
         for axis in range(3):
@@ -289,21 +287,21 @@ def run_all_checks():
     pt = np.array([0.37, -0.52, 0.61])
     for name in ["xy", "xz", "yz", "x2-y2", "xyz"]:
         lap = num_laplacian(lambda a, b, c, nm=name: evaluate_target(nm, a, b, c), pt)
-        _check(f"Slide 40 Laplacian({name}) == 0", abs(lap) < 1e-6, f"lap={lap:.2e}")
-    # Slide 23 note: homogenize 3z^2 - 1 -> 3z^2 - (x^2 + y^2 + z^2) = 2z^2 - x^2 - y^2
+        _check(f"Laplacian({name}) == 0", abs(lap) < 1e-6, f"lap={lap:.2e}")
+    # Homogenize 3z^2 - 1 -> 3z^2 - (x^2 + y^2 + z^2) = 2z^2 - x^2 - y^2
     lap_3z2 = num_laplacian(lambda a, b, c: 2.0 * c**2 - a**2 - b**2, pt)
     eq_on_s2 = float(
         np.max(np.abs(evaluate_target("3z2-1", x_s, y_s, z_s) - (2.0 * z_s**2 - x_s**2 - y_s**2)))
     )
     _check(
-        "Slide 40 Laplacian(2z^2-x^2-y^2) == 0 and equals 3z^2-1 on S^2",
+        "Laplacian(2z^2-x^2-y^2) == 0 and equals 3z^2-1 on S^2",
         abs(lap_3z2) < 1e-6 and eq_on_s2 < TOL,
         f"lap={lap_3z2:.2e}, s2_err={eq_on_s2:.2e}",
     )
     lap_z2 = num_laplacian(lambda a, b, c: evaluate_target("z2", a, b, c), pt)
-    _check("Slide 40 Laplacian(z^2) == 2", abs(lap_z2 - 2.0) < 1e-6, f"lap={lap_z2:.6f}")
+    _check("Laplacian(z^2) == 2", abs(lap_z2 - 2.0) < 1e-6, f"lap={lap_z2:.6f}")
 
-    # 13. Slide 41 kernel eigenvalues via Gauss-Legendre quadrature (exact for deg <= 2n-1)
+    # 13. Kernel eigenvalues via Gauss-Legendre quadrature (exact for deg <= 2n-1)
     n_c = 2
     nodes, weights = np.polynomial.legendre.leggauss(16)
     p_polys = [
@@ -324,7 +322,7 @@ def run_all_checks():
         eval_err = max(eval_err, abs(lam - evals_expected[l]))
     mult_sum = sum((2 * l + 1) * evals_expected[l] for l in range(3))
     _check(
-        "Slide 41 kernel eigenvalues at n=2 (1/3, 1/6, 1/30, 0)",
+        "Kernel eigenvalues at n=2 (1/3, 1/6, 1/30, 0)",
         eval_err < TOL and abs(mult_sum - 1.0) < TOL,
         f"err={eval_err:.2e}, weighted_sum={mult_sum:.12f}",
     )
@@ -394,9 +392,9 @@ def run_all_checks():
             pl_err < TOL and abs(g_pl - g_sv_df) < TOL,
             f"val_err={pl_err:.2e}, grad_err={abs(g_pl-g_sv_df):.2e}",
         )
-        # Exact Slide 31 unit test via PennyLane
+        # Exact Model C unit test via PennyLane
         pl_u = float(plc.predict_model_c(np.pi / 4.0, 0.0, -np.pi / 2.0))
-        _check("PennyLane Slide 31 unit test -> 0.5", abs(pl_u - 0.5) < TOL, f"val={pl_u:.6f}")
+        _check("PennyLane Model C unit test -> 0.5", abs(pl_u - 0.5) < TOL, f"val={pl_u:.6f}")
     except ImportError:
         print("[SKIP] PennyLane not installed in this Python interpreter")
 

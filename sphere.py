@@ -29,7 +29,7 @@ TARGETS = {
 def sample_sphere(n, rng):
     """Sample n directions uniformly by surface area on the unit sphere S^2.
 
-    Draws z values before phi values to match the workshop's RNG order (Slide 34).
+    Draws z uniformly on [-1, 1] before phi on [0, 2*pi) for equal-area sampling.
     """
     z = rng.uniform(-1.0, 1.0, size=n)
     phi = rng.uniform(0.0, 2.0 * np.pi, size=n)
@@ -41,7 +41,7 @@ def sample_sphere(n, rng):
 def sample_symmetric_sphere(n_base, rng):
     """Draw n_base uniform directions and append each x -> -x reflection.
 
-    Returns 2 * n_base directions paired across the plane x = 0 (Slides 32-33).
+    Returns 2 * n_base directions paired across the plane x = 0.
     """
     theta_b, phi_b, x_b, y_b, z_b = sample_sphere(n_base, rng)
     theta_r = theta_b.copy()
@@ -66,5 +66,5 @@ def evaluate_target(name, x, y, z):
 
 
 def binary_labels(values):
-    """Classification extension from Slide 34: 1 if value > 0 else 0."""
+    """Binary classification labels: 1 if value > 0 else 0."""
     return (np.asarray(values) > 0.0).astype(int)
