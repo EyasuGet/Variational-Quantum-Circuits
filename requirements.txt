@@ -1,0 +1,4 @@
+# Tested versions (Python 3.14): numpy 2.5.5, matplotlib 3.11.2, pennylane 0.45.1
+numpy>=2.0
+matplotlib>=3.9
+pennylane>=0.40
